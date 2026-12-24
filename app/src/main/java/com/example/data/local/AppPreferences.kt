@@ -72,6 +72,9 @@ class AppPreferences(context: Context) {
     runCatching { prefs.getStringSet(key, emptySet())?.toSet() }.getOrNull() ?: emptySet()
 
   private fun loadSettings(): UserSettings {
+    if (runCatching { prefs.contains(KEY_SCREEN_CAPTURE_PROTECTION) }.getOrDefault(false)) {
+      runCatching { prefs.edit().remove(KEY_SCREEN_CAPTURE_PROTECTION).apply() }
+    }
     val themeRaw = safeString(KEY_THEME, ThemeMode.SYSTEM.name)
     val theme = runCatching { ThemeMode.valueOf(themeRaw) }.getOrDefault(ThemeMode.SYSTEM)
     return UserSettings(
@@ -80,7 +83,7 @@ class AppPreferences(context: Context) {
       temperature = safeFloat(KEY_TEMPERATURE, 0.7f).coerceIn(0f, 2f),
       maxTokens = safeInt(KEY_MAX_TOKENS, 0).coerceAtLeast(0),
       streamingEnabled = safeBoolean(KEY_STREAMING, true),
-      screenCaptureProtection = safeBoolean(KEY_SCREEN_CAPTURE_PROTECTION, false),
+      screenCaptureProtection = false,
       ollamaKeepAlive = safeString(KEY_OLLAMA_KEEP_ALIVE, "5m"),
       ollamaNumCtx = safeInt(KEY_OLLAMA_NUM_CTX, 0).coerceAtLeast(0),
       ollamaTopP = safeFloat(KEY_OLLAMA_TOP_P, 0.9f).coerceIn(0.1f, 1.0f),

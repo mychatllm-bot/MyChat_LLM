@@ -1,4 +1,4 @@
-# Hardened ProGuard / R8 rules for Pocket LLM Chat
+# Hardened ProGuard / R8 rules for Mychat LLM
 
 # Hide original source file names in release stack traces
 -renamesourcefileattribute SourceFile

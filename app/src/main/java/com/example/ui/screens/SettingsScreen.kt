@@ -108,7 +108,6 @@ fun SettingsScreen(
   onTemperatureChange: (Float) -> Unit,
   onMaxTokensChange: (Int) -> Unit,
   onStreamingChange: (Boolean) -> Unit,
-  onScreenCaptureProtectionChange: (Boolean) -> Unit,
   onClearAllChats: () -> Unit,
   onOllamaKeepAliveChange: (String) -> Unit,
   onOllamaNumCtxChange: (Int) -> Unit,
@@ -217,7 +216,6 @@ fun SettingsScreen(
           onTemperatureChange = onTemperatureChange,
           onMaxTokensChange = onMaxTokensChange,
           onStreamingChange = onStreamingChange,
-          onScreenCaptureProtectionChange = onScreenCaptureProtectionChange,
           onClearAllChats = onClearAllChats
         )
 

@@ -89,13 +89,9 @@ fun KeyChatRoot(viewModel: ChatViewModel) {
   }
 
   val view = LocalView.current
-  LaunchedEffect(settings.screenCaptureProtection) {
+  LaunchedEffect(view) {
     val window = (view.context as? Activity)?.window ?: return@LaunchedEffect
-    if (settings.screenCaptureProtection) {
-      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    } else {
-      window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    }
+    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
   }
 
   KeyChatTheme(themeMode = settings.themeMode) {
@@ -191,7 +187,6 @@ fun KeyChatRoot(viewModel: ChatViewModel) {
                 onTemperatureChange = viewModel::updateTemperature,
                 onMaxTokensChange = viewModel::updateMaxTokens,
                 onStreamingChange = viewModel::updateStreamingEnabled,
-                onScreenCaptureProtectionChange = viewModel::updateScreenCaptureProtection,
                 onClearAllChats = viewModel::clearAllConversations,
                 onOllamaKeepAliveChange = ws::updateOllamaKeepAlive,
                 onOllamaNumCtxChange = ws::updateOllamaNumCtx,
@@ -262,7 +257,11 @@ fun KeyChatRoot(viewModel: ChatViewModel) {
         onClearTestState = viewModel::clearTestState,
         onSave = viewModel::saveProvider,
         onDelete = viewModel::deleteProvider,
-        onDismiss = viewModel::closeProviderEditor
+        onDismiss = viewModel::closeProviderEditor,
+        onApplyGenerationParams = { temp, maxTokens ->
+          temp?.let { viewModel.updateTemperature(it) }
+          maxTokens?.let { viewModel.updateMaxTokens(it) }
+        }
       )
     }
 

@@ -72,7 +72,6 @@ fun GeneralSettingsContent(
   onTemperatureChange: (Float) -> Unit,
   onMaxTokensChange: (Int) -> Unit,
   onStreamingChange: (Boolean) -> Unit,
-  onScreenCaptureProtectionChange: (Boolean) -> Unit,
   onClearAllChats: () -> Unit
 ) {
   val colors = MaterialTheme.keyChatColors
@@ -154,18 +153,6 @@ fun GeneralSettingsContent(
   }
 
   WorkspaceCard(title = "Privacy & Security") {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-      Column(modifier = Modifier.weight(1f)) {
-        Text("Block screenshots everywhere", style = MaterialTheme.typography.bodyMedium)
-        Text("Hide app content from screenshots & recent apps", style = MaterialTheme.typography.labelSmall, color = colors.mutedInk)
-      }
-      Switch(checked = settings.screenCaptureProtection, onCheckedChange = onScreenCaptureProtectionChange)
-    }
-    Spacer(modifier = Modifier.height(14.dp))
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       Icon(Icons.Rounded.Lock, contentDescription = null, tint = colors.success, modifier = Modifier.padding(top = 2.dp).size(20.dp))
       Text(

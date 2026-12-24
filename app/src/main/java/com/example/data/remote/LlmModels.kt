@@ -138,6 +138,71 @@ object ProviderPresets {
       helperNote = "Official OpenAI Platform API key. Billed directly to your OpenAI account."
     ),
     ProviderPreset(
+      id = "nvidia_nim",
+      displayName = "NVIDIA NIM",
+      shortLabel = "NVIDIA",
+      subtitle = "Nemotron, Llama & VL models",
+      protocol = ProtocolType.OPENAI_COMPATIBLE,
+      defaultBaseUrl = "https://integrate.api.nvidia.com/v1",
+      defaultModel = "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      suggestedModels = listOf("nvidia/nemotron-3.5-super-vl-120b-a12b"),
+      requiresApiKey = true,
+      keyHint = "nvapi-...",
+      helperNote = "Connect your NVIDIA Build / NIM API key over HTTPS. Reasoning tokens (reasoning_content) stream automatically."
+    ),
+    ProviderPreset(
+      id = "apinex",
+      displayName = "APInex (apinex.bond)",
+      shortLabel = "APInex",
+      subtitle = "Multi-model OpenAI-compatible API",
+      protocol = ProtocolType.OPENAI_COMPATIBLE,
+      defaultBaseUrl = "https://api.apinex.bond/v1",
+      defaultModel = "",
+      suggestedModels = emptyList(),
+      requiresApiKey = true,
+      keyHint = "sk-apx...",
+      helperNote = "Enter your APInex key from apinex.bond and tap Test Connection & Fetch Models to load available models."
+    ),
+    ProviderPreset(
+      id = "gemini_openai",
+      displayName = "Gemini (OpenAI-Compat)",
+      shortLabel = "Gemini",
+      subtitle = "Google AI Studio OpenAI endpoint",
+      protocol = ProtocolType.OPENAI_COMPATIBLE,
+      defaultBaseUrl = "https://generativelanguage.googleapis.com/v1beta/openai",
+      defaultModel = "gemini-2.5-flash",
+      suggestedModels = listOf("gemini-2.5-flash"),
+      requiresApiKey = true,
+      keyHint = "AIza...",
+      helperNote = "Use a Google AI Studio key with the OpenAI-compatible endpoint over HTTPS."
+    ),
+    ProviderPreset(
+      id = "xai",
+      displayName = "xAI (Grok)",
+      shortLabel = "xAI",
+      subtitle = "Grok models over HTTPS",
+      protocol = ProtocolType.OPENAI_COMPATIBLE,
+      defaultBaseUrl = "https://api.x.ai/v1",
+      defaultModel = "grok-3-mini",
+      suggestedModels = listOf("grok-3-mini"),
+      requiresApiKey = true,
+      keyHint = "xai-...",
+      helperNote = "Official xAI OpenAI-compatible endpoint. Tap Test Connection to fetch models available to your key."
+    ),
+    ProviderPreset(
+      id = "huggingface",
+      displayName = "Hugging Face Router",
+      shortLabel = "HF Router",
+      subtitle = "Open-weights inference router",
+      protocol = ProtocolType.OPENAI_COMPATIBLE,
+      defaultBaseUrl = "https://router.huggingface.co/v1",
+      defaultModel = "",
+      suggestedModels = emptyList(),
+      requiresApiKey = true,
+      keyHint = "hf_...",
+      helperNote = "Use your Hugging Face access token with inference permissions over HTTPS."
+    ),
+    ProviderPreset(
       id = "lm_studio",
       displayName = "LM Studio / llama.cpp",
       shortLabel = "LM Studio",
@@ -192,6 +257,28 @@ object ProviderPresets {
   )
 
   fun findById(id: String): ProviderPreset = ALL.find { it.id == id } ?: ALL.last()
+
+  fun matchPresetIdForUrl(url: String): String {
+    val lower = url.lowercase()
+    return when {
+      "integrate.api.nvidia.com" in lower || "nvidia.com" in lower -> "nvidia_nim"
+      "apinex.bond" in lower -> "apinex"
+      "generativelanguage.googleapis.com" in lower -> "gemini_openai"
+      "api.x.ai" in lower -> "xai"
+      "router.huggingface.co" in lower || "huggingface.co" in lower -> "huggingface"
+      "api.groq.com" in lower -> "groq_llama"
+      "api.together.xyz" in lower -> "together_llama"
+      "api.fireworks.ai" in lower -> "fireworks"
+      "openrouter.ai" in lower -> "openrouter"
+      "api.deepseek.com" in lower -> "deepseek"
+      "api.mistral.ai" in lower -> "mistral"
+      "api.openai.com" in lower -> "openai"
+      "ollama.com" in lower -> "ollama_cloud"
+      ":11434" in lower -> "ollama_local"
+      ":1234" in lower -> "lm_studio"
+      else -> "custom"
+    }
+  }
 
   fun isExactLegacySeedList(providerId: String, modelList: List<String>): Boolean {
     val legacy = LEGACY_SEEDED_MODELS[providerId] ?: return false

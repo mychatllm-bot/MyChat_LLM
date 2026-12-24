@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import android.widget.Toast
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -66,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.ProtocolType
 import com.example.data.local.ProviderEntity
+import com.example.data.remote.ImportedProviderConfig
+import com.example.data.remote.ProviderConfigImporter
 import com.example.data.remote.ProviderPresets
 import com.example.data.security.SecurityGuard
 import com.example.ui.TestConnectionState
@@ -93,7 +96,8 @@ fun ProviderEditorSheet(
     setAsDefault: Boolean
   ) -> Unit,
   onDelete: (String) -> Unit,
-  onDismiss: () -> Unit
+  onDismiss: () -> Unit,
+  onApplyGenerationParams: (temperature: Float?, maxTokens: Int?) -> Unit = { _, _ -> }
 ) {
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val colors = MaterialTheme.keyChatColors
@@ -120,6 +124,10 @@ fun ProviderEditorSheet(
   var showKey by remember { mutableStateOf(false) }
   var confirmDelete by remember { mutableStateOf(false) }
   var showUntestedConfirm by remember { mutableStateOf(false) }
+  var showImportDialog by remember { mutableStateOf(false) }
+  var importRawText by remember { mutableStateOf("") }
+  var importError by remember { mutableStateOf<String?>(null) }
+  var lastImportedSummary by remember(existing?.id) { mutableStateOf<ImportedProviderConfig?>(null) }
   var verifiedSignature by remember(existing?.id) { mutableStateOf<String?>(null) }
 
   val urlValidation = remember(baseUrl) { SecurityGuard.validateEndpointUrl(baseUrl) }
@@ -203,8 +211,20 @@ fun ProviderEditorSheet(
       ) {
         Text(
           text = if (existing == null) "Add LLM provider" else "Configure provider",
-          style = MaterialTheme.typography.titleLarge
+          style = MaterialTheme.typography.titleLarge,
+          modifier = Modifier.weight(1f)
         )
+        TextButton(
+          onClick = {
+            importError = null
+            showImportDialog = true
+          },
+          modifier = Modifier.testTag("import_provider_snippet_button")
+        ) {
+          Icon(Icons.Rounded.Code, contentDescription = null, modifier = Modifier.size(16.dp))
+          Spacer(modifier = Modifier.width(4.dp))
+          Text("Import")
+        }
         if (existing != null) {
           IconButton(onClick = { confirmDelete = true }) {
             Icon(
@@ -212,6 +232,58 @@ fun ProviderEditorSheet(
               contentDescription = stringResource(R.string.cd_delete_provider),
               tint = MaterialTheme.colorScheme.error
             )
+          }
+        }
+      }
+
+      AnimatedVisibility(visible = lastImportedSummary != null) {
+        lastImportedSummary?.let { imp ->
+          Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = colors.accentSoft,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(
+              modifier = Modifier.padding(12.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+              Text(
+                text = "Imported from ${imp.sourceFormat}",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+              )
+              if (imp.literalApiKey.isBlank() && !imp.apiKeyEnvVar.isNullOrBlank()) {
+                Text(
+                  text = "Paste your ${imp.apiKeyEnvVar} value in the API Key field below.",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = colors.mutedInk
+                )
+              }
+              val paramsLine = buildList {
+                imp.temperature?.let { add("temp=$it") }
+                imp.topP?.let { add("top_p=$it") }
+                imp.maxTokens?.let { add("max_tokens=$it") }
+                imp.enableThinking?.let { add("thinking=${if (it) "on" else "off"}") }
+              }.joinToString(" · ")
+              if (paramsLine.isNotBlank()) {
+                Text(
+                  text = "Detected params: $paramsLine",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = colors.mutedInk
+                )
+                if (imp.temperature != null || imp.maxTokens != null) {
+                  TextButton(
+                    onClick = {
+                      onApplyGenerationParams(imp.temperature, imp.maxTokens)
+                      Toast.makeText(context, "Applied temperature/max tokens to chat settings", Toast.LENGTH_SHORT).show()
+                    }
+                  ) {
+                    Text("Apply temperature & max tokens")
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -566,7 +638,7 @@ fun ProviderEditorSheet(
           modifier = Modifier.size(15.dp)
         )
         Text(
-          text = "Keys are masked & encrypted in Android Keystore · Optional screenshot blocking in Settings",
+          text = "Keys are masked & encrypted in Android Keystore on this device",
           style = MaterialTheme.typography.labelSmall,
           color = colors.mutedInk
         )
@@ -737,6 +809,96 @@ fun ProviderEditorSheet(
       },
       dismissButton = {
         TextButton(onClick = { confirmDelete = false }) {
+          Text("Cancel")
+        }
+      }
+    )
+  }
+
+  if (showImportDialog) {
+    AlertDialog(
+      onDismissRequest = { showImportDialog = false },
+      title = { Text("Import LLM Config") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          Text(
+            text = "Paste a JSON config, Python/JS OpenAI SDK snippet (like NVIDIA NIM), or cURL command. Pasted code is parsed safely and never executed.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.mutedInk
+          )
+          OutlinedTextField(
+            value = importRawText,
+            onValueChange = {
+              importRawText = it.take(16_000)
+              importError = null
+            },
+            label = { Text("JSON / Snippet / cURL") },
+            placeholder = { Text("{\"base_url\":\"https://api.apinex.bond/v1\",\"model\":\"...\"}") },
+            minLines = 5,
+            maxLines = 9,
+            isError = importError != null,
+            supportingText = importError?.let { err -> { Text(err) } },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("import_provider_snippet_input")
+          )
+          OutlinedButton(
+            onClick = {
+              val pasted = ClipboardHelper.readText(context)
+              if (!pasted.isNullOrBlank()) {
+                importRawText = pasted.take(16_000)
+                importError = null
+              } else {
+                Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+              }
+            },
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Paste from clipboard")
+          }
+        }
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            ProviderConfigImporter.parse(importRawText)
+              .onSuccess { imp ->
+                presetId = imp.presetId
+                name = imp.displayName
+                protocol = imp.protocol
+                baseUrl = imp.baseUrl
+                if (imp.modelId.isNotBlank()) {
+                  selectedModelFromDropdown = imp.modelId
+                  customModelOverride = imp.modelId
+                }
+                requiresApiKey = if (imp.literalApiKey.isNotBlank() || !imp.apiKeyEnvVar.isNullOrBlank()) {
+                  true
+                } else {
+                  ProviderPresets.findById(imp.presetId).requiresApiKey
+                }
+                if (imp.literalApiKey.isNotBlank()) {
+                  apiKeyInput = imp.literalApiKey
+                  keyCleared = false
+                }
+                lastImportedSummary = imp
+                showImportDialog = false
+                onClearTestState()
+              }
+              .onFailure { err ->
+                importError = err.message ?: "Could not parse snippet."
+              }
+          },
+          modifier = Modifier.testTag("apply_provider_import_button")
+        ) {
+          Text("Import")
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { showImportDialog = false }) {
           Text("Cancel")
         }
       }

@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.ConversationEntity
 import com.example.data.local.McpServerEntity
@@ -515,7 +516,7 @@ fun AboutContent() {
       )
       Column {
         Text("Mychat LLM", style = MaterialTheme.typography.titleMedium)
-        Text("Version 4.0", style = MaterialTheme.typography.bodySmall, color = colors.mutedInk)
+        Text("Version ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall, color = colors.mutedInk)
       }
     }
     Spacer(modifier = Modifier.height(10.dp))
@@ -593,7 +594,8 @@ fun AboutContent() {
 
   WorkspaceCard(title = "Supported Import Formats") {
     Text(
-      text = "• Skills: SKILL.md (YAML frontmatter), JSON skill packs, plain Markdown, GitHub URLs\n" +
+      text = "• Providers: JSON configs, Python OpenAI SDK snippets, cURL commands\n" +
+        "• Skills: SKILL.md (YAML frontmatter), JSON skill packs, plain Markdown, GitHub URLs\n" +
         "• Memory: JSON arrays/objects (ChatGPT, Claude, OpenWebUI), Markdown bullets, plain lines\n" +
         "• Knowledge: TXT, MD, JSON, CSV, or public HTTPS webpage text\n" +
         "• Prompts: JSON prompt packs or plain text",
