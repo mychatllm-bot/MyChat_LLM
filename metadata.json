@@ -1,0 +1,6 @@
+{
+  "name": "Mychat LLM",
+  "description": "Bring-your-own-key AI chat for Ollama, Llama, and OpenAI-compatible models.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

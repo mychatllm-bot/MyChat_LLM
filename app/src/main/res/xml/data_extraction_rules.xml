@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="byok_vault.xml" />
+        <exclude domain="sharedpref" path="keychat_preferences.xml" />
+        <exclude domain="database" path="keychat.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="byok_vault.xml" />
+        <exclude domain="sharedpref" path="keychat_preferences.xml" />
+        <exclude domain="database" path="keychat.db" />
+    </device-transfer>
+</data-extraction-rules>
